@@ -978,9 +978,15 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
         event_signal_push(SIGNAL_SPACE_CREATED, context);
     } else if (type == 3) {
         if (workspace_is_macos_goldengate()) {
-            debug("%s: MISSION_CONTROL_ENTER %lld\n", __FUNCTION__, sid);
-            g_mission_control_sid = sid;
-            event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
+            CFStringRef name = SLSSpaceCopyName(g_connection, sid);
+            if (!name) return;
+
+            if (CFEqual(name, CFSTR("SpacesBarWindowController"))) {
+                g_mission_control_sid = sid;
+                event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
+            }
+
+            CFRelease(name);
         }
     }
 }
@@ -989,7 +995,6 @@ static EVENT_HANDLER(SLS_SPACE_DESTROYED)
 {
     uint64_t sid = (uint64_t)(intptr_t) context;
     if (sid == g_mission_control_sid) {
-        debug("%s: MISSION_CONTROL_EXIT %lld\n", __FUNCTION__, sid);
         g_mission_control_sid = 0;
         event_loop_post(&g_event_loop, MISSION_CONTROL_EXIT, NULL, 0);
     } else {
